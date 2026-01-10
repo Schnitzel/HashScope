@@ -15,6 +15,7 @@ This file tells coding agents how to work in this repo: goals, architecture, con
 2. **Distributed Agent Fleet** — a scalable network of agents that receive share events via Nostr relay subscriptions, submit them to target pools, and report telemetry back for analysis.
 
 **Tech stack:**
+
 - **Language:** Python (core proxy, API, agents)
 - **Runtime:** Docker-first
 - **UI:** Modern React with **shadcn/ui** components
@@ -61,11 +62,13 @@ This file tells coding agents how to work in this repo: goals, architecture, con
 ### Data flow
 
 **Local traffic capture:**
+
 - Real miner → MITM → pool: transparent relay
 - MITM captures every message bidirectionally with timestamps
 - MITM exposes via local API/WebSocket to UI
 
 **Distributed fleet operation:**
+
 - MITM captures miner's `mining.submit` (and context)
 - MITM publishes **ShareEvent** to Nostr relay (background task, non-blocking)
 - Agents maintain WebSocket subscription; receive ShareEvent immediately (push, no polling)
@@ -113,6 +116,7 @@ Agents should follow this layout unless it already exists:
 ## Technology choices
 
 ### Backend
+
 - **FastAPI** for REST + WebSocket endpoints
 - **asyncio** for TCP proxying (use `asyncio.start_server` + stream readers/writers)
 - **Structured logging** (JSON logs preferred)
@@ -122,15 +126,18 @@ Agents should follow this layout unless it already exists:
   - Best-effort decoding; never crash the proxy due to parsing errors
 
 ### Storage
+
 - **Default:** In-memory ring buffer per session + global index
 - **Optional:** SQLite (only if asked); keep abstraction so it can be swapped later
 
 ### Frontend
+
 - **React + TypeScript** (Next.js or Vite)
 - **shadcn/ui** components for tables, tabs, dialogs, badges, dropdowns
 - Use WebSocket for live updates; paginate/history via REST
 
 ### Nostr integration
+
 - Use a Python Nostr library (e.g., `nostr-sdk` or similar)
 - Push-based subscriptions (WebSocket REQ), not polling
 - Events must be signed with keypairs
@@ -144,6 +151,7 @@ Config should be possible via **environment variables** and a config file.
 ### MITM Proxy settings
 
 **Network:**
+
 - `LISTEN_HOST` (default `0.0.0.0`)
 - `LISTEN_PORT` (default `3333`)
 - `POOL_HOST` (required; never hardcode)
@@ -152,10 +160,12 @@ Config should be possible via **environment variables** and a config file.
 - `API_PORT` (default `8000`)
 
 **Capture:**
+
 - `CAPTURE_MAX_MESSAGES` (default 50,000 total)
 - `CAPTURE_MAX_PER_SESSION` (default 10,000)
 
 **Nostr (MITM):**
+
 - `RUN_ID` (required; used to isolate event streams)
 - `NOSTR_RELAY_URL` (required)
 - `NOSTR_RELAY_URL_SECONDARY` (optional)
@@ -166,12 +176,14 @@ Config should be possible via **environment variables** and a config file.
 ### Agent settings
 
 **Pool connection:**
+
 - `POOL_HOST` (required; target pool to test)
 - `POOL_PORT` (default `3333`)
 - `WORKER_NAME` (required)
 - `WORKER_PASSWORD` (or token)
 
 **Nostr (Agent):**
+
 - `RUN_ID` (must match MITM)
 - `NOSTR_RELAY_URL` (same as MITM)
 - `NOSTR_RELAY_URL_SECONDARY` (optional)
@@ -179,6 +191,7 @@ Config should be possible via **environment variables** and a config file.
 - `AGENT_ID` (default: hostname)
 
 **Telemetry:**
+
 - `TELEMETRY_INTERVAL_SEC` (default 5)
 
 ---
@@ -206,6 +219,7 @@ Every captured Stratum message must include:
 Published by MITM when a miner submits a share.
 
 **Nostr event structure:**
+
 - `kind`: `NOSTR_KIND_SHARE` (e.g., 30078)
 - `tags`:
   - `["t", "hashscope"]`
@@ -225,6 +239,7 @@ Published by MITM when a miner submits a share.
   - `raw`: optional base64 (if needed)
 
 **Notes:**
+
 - ShareEvent is a notification, not a guarantee
 - Agents submit as-is (per-agent param modification is future work)
 
@@ -233,6 +248,7 @@ Published by MITM when a miner submits a share.
 Published by agents periodically and on notable events.
 
 **Nostr event structure:**
+
 - `kind`: `NOSTR_KIND_TELEMETRY` (e.g., 30079)
 - `tags`:
   - `["t", "hashscope"]`
@@ -260,6 +276,7 @@ Published by agents periodically and on notable events.
 ## MITM proxy behavior
 
 ### Core proxy functionality
+
 1. Accept inbound miner connections (TCP).
 2. Connect upstream to configured pool (TCP).
 3. Relay messages bidirectionally, transparently (byte-for-byte at framing level).
@@ -268,11 +285,13 @@ Published by agents periodically and on notable events.
 6. Maintain session state (per miner connection).
 
 ### Publishing ShareEvent
+
 - Detect Stratum share submissions from real miner (typically `mining.submit`)
 - Immediately publish ShareEvent to Nostr relay on a **background task**
 - **Publishing must never block relaying**; if relay is down, queue up to a limit and drop oldest
 
 ### Subscribing to TelemetryEvent
+
 - MITM backend connects to Nostr relay and maintains subscription for telemetry for `RUN_ID`
 - Aggregate agent status and expose via local API for UI
 
@@ -281,6 +300,7 @@ Published by agents periodically and on notable events.
 ## Agent fleet behavior
 
 ### Startup sequence
+
 1. Load config (env vars + optional file)
 2. Connect to target pool and perform standard Stratum handshake/auth:
    - `mining.subscribe`
@@ -297,14 +317,17 @@ Published by agents periodically and on notable events.
 ### Reconnect strategy
 
 **If relay disconnects:**
+
 - Exponential backoff reconnect (cap at ~30s)
 - On reconnect, resubscribe with `since` = last_seen_ts - small overlap (e.g., 10s)
 
 **If pool disconnects:**
+
 - Reconnect and redo handshake
 - Keep relay subscription alive
 
 ### Backpressure / safety
+
 - Submitting to pool should be bounded:
   - If events arrive faster than agent can submit (unlikely), drop or buffer with max queue
 - Telemetry is best-effort; never block submitting due to telemetry publishing
@@ -314,35 +337,44 @@ Published by agents periodically and on notable events.
 ## Nostr protocol usage
 
 ### Keys
+
 - MITM has a long-lived Nostr keypair (`MITM_NOSTR_SK`)
 - Each agent has its own keypair (`AGENT_NOSTR_SK`) or one shared test keypair (allowed, but per-agent is preferred)
 - All events must be signed
 
 ### Relay connections
+
 - Use one primary relay URL (self-host preferred)
 - Optional: secondary relay for redundancy
 - Not part of docker-compose; assumed to be externally hosted
 
 ### Subscriptions (push, not polling)
+
 Agents (and MITM for telemetry) open persistent WebSocket connections to relay and send REQ subscriptions:
+
 - Filter by tags for `hashscope` + `run_id` + `type` (share or telemetry)
 - Keep subscription open
 - On reconnect, use `since` timestamp and/or last `seq` for catch-up
 
 ### Event kinds
+
 Use custom kinds to keep filtering simple:
+
 - `KIND_SHARE_EVENT` (e.g., 30078) — MITM publishes
 - `KIND_TELEMETRY_EVENT` (e.g., 30079) — agents publish
 
 (Exact kind numbers are implementation choice; keep them in one constants module.)
 
 ### Tagging convention
+
 All HashScope Nostr events MUST include:
+
 - `["t", "hashscope"]`
 - `["run", "<RUN_ID>"]`
 - `["type", "share"]` OR `["type", "telemetry"]`
 
 Optional tags:
+
 - `["pool", "<POOL_ID_OR_HOST>"]`
 - `["agent", "<AGENT_ID>"]` for telemetry
 - `["schema", "hashscope.v1"]`
@@ -354,30 +386,36 @@ Optional tags:
 ### Must have
 
 **Session list:**
+
 - Active + recent sessions
 - Miner address, connect time, message count
 - Clickable to filter message stream
 
 **Message stream table:**
+
 - Timestamp, direction badge, method, id, truncated params/result, size
 - Live updates via WebSocket
 - Pagination/history via REST
 
 **Filters:**
+
 - Session, direction, method, "errors only"
 - Full-text search across decoded JSON and raw
 
 **Detail drawer/panel:**
+
 - Raw view (base64 or escaped string)
 - Decoded JSON tree view
 - Parse error display (if any)
 
 **Agent fleet status:**
+
 - Agent list with connection state
 - Aggregated stats (shares received, submits attempted/accepted/rejected)
 - Live telemetry updates via WebSocket
 
 ### Nice-to-have (if time permits)
+
 - Latency view (recv→fwd)
 - Per-method stats
 - Export selected messages (JSON)
@@ -393,11 +431,13 @@ Preferred: `docker compose` for full stack.
 ### Services
 
 Provide `docker-compose.yml` with:
+
 - **backend** (MITM proxy + API)
 - **frontend** (React UI)
 - **agents** (scalable via replicas; env-based config)
 
 **Exposed ports:**
+
 - Proxy listen port (default 3333)
 - API port (8000)
 - UI port (3000/5173)
@@ -410,28 +450,37 @@ Provide `docker-compose.yml` with:
 
 1. **Always rebuild the Docker images** (only for the services you modified):
    - If you modified `backend/` code or `backend/requirements.txt`:
+
      ```bash
      docker compose build backend
      ```
+
    - If you modified `frontend/` code or `frontend/package.json`:
+
      ```bash
      docker compose build frontend
      ```
+
    - If you modified `agents/` code or `agents/requirements.txt`:
+
      ```bash
      docker compose build agents
      ```
+
    - If you modified multiple services, build each one separately or use `docker compose build backend frontend` etc.
 
 2. **Update containers ONLY if they are currently running:**
    - First check if containers are running
    - If they ARE running, update them with:
+
      ```bash
      docker compose up -d
      ```
+
    - If they are NOT running, skip this step (just leave the newly built images ready for next start)
 
 **When to rebuild:**
+
 - After modifying Python code in `backend/` → build `backend`
 - After modifying React/TypeScript code in `frontend/` → build `frontend`
 - After modifying agent code in `agents/` → build `agents`
@@ -440,6 +489,7 @@ Provide `docker-compose.yml` with:
 - After modifying `docker-compose.yml` → may need to build affected services
 
 **Complete refresh workflow** (if you need to start from scratch):
+
 ```bash
 docker compose down
 docker compose build
@@ -453,21 +503,25 @@ docker compose up -d
 ## Commands (expected)
 
 ### Backend
+
 - Install: `pip install -r backend/requirements.txt` (or `uv sync` if using uv)
 - Run tests: `pytest -q`
 - Run dev: `uvicorn hashscope.api.app:app --reload --host 0.0.0.0 --port 8000`
 - Run proxy: `python -m hashscope.proxy.main` (or via API process if combined)
 
 ### Frontend
+
 - Install: `npm ci` (or `pnpm i` if repo standard)
 - Dev: `npm run dev`
 - Build: `npm run build`
 - Lint: `npm run lint`
 
 ### Agent
+
 - Run: `python -m hashscope_agent.main`
 
 ### Docker
+
 - Start all: `docker compose up -d`
 - Stop all: `docker compose down`
 - Rebuild: `docker compose build <service>`
@@ -480,23 +534,27 @@ docker compose up -d
 ## Coding standards
 
 ### Python
+
 - Type hints required for public functions
 - Prefer `ruff` + `black` if present; otherwise keep style consistent
 - **No blocking calls in async code**
 - Structured logging (JSON logs preferred)
 
 ### Frontend
+
 - TypeScript strict mode preferred
 - Keep components small; reuse shadcn primitives
 - Proper error boundaries
 
 ### Security
+
 - Treat all miner/pool data as untrusted input
 - Never eval/execute received strings
 - UI must escape content; render decoded JSON safely
 - Keep Nostr event content minimal; avoid leaking secrets
 
 ### Nostr
+
 - Use `RUN_ID` everywhere to prevent cross-talk
 - Events must be signed
 - Handle reconnects gracefully
@@ -509,6 +567,7 @@ docker compose up -d
 A feature or PR is "done" when:
 
 ### MITM Proxy
+
 1. A miner can point to HashScope as a pool endpoint and successfully mine/connect (handshake works)
 2. HashScope relays traffic correctly without corrupting messages (byte-for-byte relay at framing level)
 3. Parsing failures are displayed but do not interrupt relaying
@@ -517,6 +576,7 @@ A feature or PR is "done" when:
 6. Publishing to relay never blocks MITM traffic relaying
 
 ### Agent Fleet
+
 1. Agents connect to target pool and complete Stratum handshake/auth
 2. Agents receive ShareEvent via subscription (push, no polling) immediately
 3. Agents submit to pool and record responses correctly
@@ -525,6 +585,7 @@ A feature or PR is "done" when:
 6. Agents handle backpressure (queue/drop excess events)
 
 ### UI
+
 1. Message stream displays with filters and search
 2. Session list shows active/recent miners
 3. Detail panel shows raw + decoded + parse errors
@@ -532,6 +593,7 @@ A feature or PR is "done" when:
 5. `docker compose up -d` starts everything and UI loads
 
 ### Testing
+
 1. Basic automated tests exist:
    - Parser unit tests
    - Session/capture logic tests

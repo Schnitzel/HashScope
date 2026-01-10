@@ -1,8 +1,7 @@
 """Tests for Stratum parser."""
 
-import pytest
-from hashscope.stratum.parser import StratumParser
 from hashscope.stratum.models import StratumMessage
+from hashscope.stratum.parser import StratumParser
 
 
 class TestStratumParser:
@@ -98,4 +97,3 @@ class TestStratumParser:
         assert b'"id":1' in encoded
         assert b'"method":"mining.subscribe"' in encoded
         assert b'"params":["cpuminer/2.5.0"]' in encoded
-

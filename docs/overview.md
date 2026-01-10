@@ -24,4 +24,3 @@ Perfect for:
 - Analyzing share submission patterns
 - Protocol debugging and development
 - Load testing mining pools with distributed agents
-

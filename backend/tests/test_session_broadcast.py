@@ -49,4 +49,3 @@ async def test_multiple_sessions_independent():
     assert await storage.is_session_broadcast_enabled("session-1") is False
     assert await storage.is_session_broadcast_enabled("session-2") is True
     assert await storage.is_session_broadcast_enabled("session-3") is False
-

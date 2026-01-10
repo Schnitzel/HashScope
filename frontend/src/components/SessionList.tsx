@@ -399,4 +399,3 @@ export function SessionList({ sessions, selectedSessionId, onSelectSession, onSe
     </Card>
   );
 }
-

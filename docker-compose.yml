@@ -49,4 +49,3 @@ services:
 networks:
   hashscope:
     driver: bridge
-

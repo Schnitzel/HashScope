@@ -3,8 +3,7 @@
 import asyncio
 import logging
 from collections import defaultdict, deque
-from datetime import datetime
-from typing import Optional, Callable, Awaitable
+from collections.abc import Awaitable, Callable
 
 from ..nostr.schemas import TelemetryEvent
 
@@ -95,7 +94,7 @@ class TelemetryStorage:
             telemetry_list.reverse()
             return telemetry_list[:limit]
 
-    async def get_latest_telemetry(self, agent_id: str) -> Optional[TelemetryEvent]:
+    async def get_latest_telemetry(self, agent_id: str) -> TelemetryEvent | None:
         """
         Get the latest telemetry for a specific agent.
 
@@ -142,4 +141,3 @@ class TelemetryStorage:
         async with self._lock:
             self._agent_telemetry.clear()
             self._latest_telemetry.clear()
-

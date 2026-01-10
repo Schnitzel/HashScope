@@ -1,6 +1,7 @@
 """Agent configuration."""
 
 import platform
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -32,4 +33,3 @@ class AgentSettings(BaseSettings):
     # Nostr event kinds
     nostr_kind_share: int = 30080
     nostr_kind_telemetry: int = 30079
-

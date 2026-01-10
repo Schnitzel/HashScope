@@ -466,4 +466,3 @@ export function MessageDetail({ message, onReplaySuccess, onClose }: MessageDeta
     </div>
   );
 }
-

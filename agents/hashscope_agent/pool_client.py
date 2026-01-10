@@ -1,10 +1,11 @@
 """Stratum protocol client for connecting to mining pool."""
 
 import asyncio
+import contextlib
 import json
 import logging
 import random
-from typing import Optional, Dict, Any
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -40,21 +41,21 @@ class StratumPoolClient:
 
         logger.info(f"Agent worker name: {self.worker_name}")
 
-        self.reader: Optional[asyncio.StreamReader] = None
-        self.writer: Optional[asyncio.StreamWriter] = None
+        self.reader: asyncio.StreamReader | None = None
+        self.writer: asyncio.StreamWriter | None = None
         self.connected = False
 
         self._message_id = 0
-        self._pending_requests: Dict[int, asyncio.Future] = {}
+        self._pending_requests: dict[int, asyncio.Future] = {}
 
         # Mining session data
-        self.session_id: Optional[str] = None
-        self.extranonce1: Optional[str] = None
-        self.extranonce2_size: Optional[int] = None
-        self.difficulty: Optional[float] = None
+        self.session_id: str | None = None
+        self.extranonce1: str | None = None
+        self.extranonce2_size: int | None = None
+        self.difficulty: float | None = None
 
         # Background tasks
-        self._read_task: Optional[asyncio.Task] = None
+        self._read_task: asyncio.Task | None = None
 
     async def connect(self) -> bool:
         """
@@ -101,10 +102,8 @@ class StratumPoolClient:
 
         if self._read_task:
             self._read_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._read_task
-            except asyncio.CancelledError:
-                pass
 
         if self.writer:
             try:
@@ -173,8 +172,8 @@ class StratumPoolClient:
     async def submit(
         self,
         submit_params: list,
-        msg_id: Optional[int | str] = None,
-    ) -> Optional[Dict[str, Any]]:
+        msg_id: int | str | None = None,
+    ) -> dict[str, Any] | None:
         """
         Submit a share to the pool.
 
@@ -221,8 +220,8 @@ class StratumPoolClient:
         method: str,
         params: list,
         timeout: float = 10.0,
-        msg_id: Optional[int | str] = None,
-    ) -> Optional[Dict[str, Any]]:
+        msg_id: int | str | None = None,
+    ) -> dict[str, Any] | None:
         """
         Send a JSON-RPC request and wait for response.
 
@@ -263,7 +262,7 @@ class StratumPoolClient:
             response = await asyncio.wait_for(future, timeout=timeout)
             return response
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.error(f"Request timeout for {method}")
             return None
         except Exception as e:
@@ -297,7 +296,7 @@ class StratumPoolClient:
         finally:
             self.connected = False
 
-    async def _handle_message(self, message: Dict[str, Any]):
+    async def _handle_message(self, message: dict[str, Any]):
         """
         Handle incoming message from pool.
 
@@ -352,4 +351,3 @@ class StratumPoolClient:
             host = host.split("/")[0]
 
         return host
-

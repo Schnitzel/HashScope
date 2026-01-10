@@ -181,4 +181,3 @@ All endpoints return standard HTTP status codes:
   "detail": "Error message"
 }
 ```
-

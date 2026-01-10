@@ -331,4 +331,3 @@ function GenericParams({ params }: { params: any }) {
     </div>
   );
 }
-

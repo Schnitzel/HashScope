@@ -2,9 +2,8 @@
 
 import json
 import logging
-from typing import Optional
 
-from .models import StratumMessage, ParsedMessage
+from .models import ParsedMessage, StratumMessage
 
 logger = logging.getLogger(__name__)
 
@@ -96,4 +95,3 @@ class StratumParser:
         """
         json_str = json.dumps(message.model_dump(exclude_none=True), separators=(',', ':'))
         return (json_str + "\n").encode("utf-8")
-

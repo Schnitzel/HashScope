@@ -2,16 +2,16 @@
 
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from ..capture.storage import CaptureStorage
-from ..config.settings import Settings, get_settings
+from ..config.settings import get_settings
 from ..proxy.server import ProxyServer
 from . import dependencies
-from .routes import messages, sessions, websocket, agents
+from .routes import agents, messages, sessions, websocket
 
 logger = logging.getLogger(__name__)
 
@@ -53,10 +53,8 @@ async def lifespan(app: FastAPI):
 
     if proxy_task:
         proxy_task.cancel()
-        try:
+        with suppress(asyncio.CancelledError):
             await proxy_task
-        except asyncio.CancelledError:
-            pass
 
 
 def create_app() -> FastAPI:
@@ -98,4 +96,3 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     return app
-

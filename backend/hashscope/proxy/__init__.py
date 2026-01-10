@@ -1,7 +1,6 @@
 """TCP proxy implementation."""
 
-from .session import ProxySession
 from .server import ProxyServer
+from .session import ProxySession
 
 __all__ = ["ProxySession", "ProxyServer"]
-

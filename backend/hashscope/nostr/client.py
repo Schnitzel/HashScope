@@ -1,26 +1,17 @@
 """Nostr WebSocket client for HashScope."""
 
 import asyncio
+import contextlib
+import hashlib
 import json
 import logging
 import time
-from typing import Any, Callable, Optional
 from collections import deque
+from collections.abc import Callable
+from typing import Any
 
 import websockets
 from coincurve import PrivateKey
-import hashlib
-
-from .constants import (
-    TAG_KEY_T,
-    TAG_KEY_RUN,
-    TAG_KEY_TYPE,
-    TAG_KEY_POOL,
-    TAG_KEY_AGENT,
-    TAG_KEY_SCHEMA,
-    TAG_HASHSCOPE,
-    TAG_SCHEMA,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +41,7 @@ class NostrClient:
         self.max_reconnect_delay = max_reconnect_delay
         self.event_queue_size = event_queue_size
 
-        self.ws: Optional[websockets.WebSocketClientProtocol] = None
+        self.ws: websockets.WebSocketClientProtocol | None = None
         self.connected = False
         self.reconnect_delay = 1
         self.subscription_id_counter = 0
@@ -61,9 +52,9 @@ class NostrClient:
         self.event_queue: deque = deque(maxlen=event_queue_size)
 
         # Background tasks
-        self._message_task: Optional[asyncio.Task] = None
-        self._publish_task: Optional[asyncio.Task] = None
-        self._reconnect_task: Optional[asyncio.Task] = None
+        self._message_task: asyncio.Task | None = None
+        self._publish_task: asyncio.Task | None = None
+        self._reconnect_task: asyncio.Task | None = None
 
     async def connect(self) -> bool:
         """
@@ -106,24 +97,18 @@ class NostrClient:
         # Cancel background tasks
         if self._message_task:
             self._message_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._message_task
-            except asyncio.CancelledError:
-                pass
 
         if self._publish_task:
             self._publish_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._publish_task
-            except asyncio.CancelledError:
-                pass
 
         if self._reconnect_task:
             self._reconnect_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._reconnect_task
-            except asyncio.CancelledError:
-                pass
 
         # Close WebSocket
         if self.ws:
@@ -134,7 +119,7 @@ class NostrClient:
         self,
         kind: int,
         content: str,
-        tags: Optional[list[list[str]]] = None,
+        tags: list[list[str]] | None = None,
     ) -> bool:
         """
         Publish an event to the relay (queued, non-blocking).
@@ -164,7 +149,7 @@ class NostrClient:
         self,
         filters: dict[str, Any],
         handler: Callable[[dict], None],
-        subscription_id: Optional[str] = None,
+        subscription_id: str | None = None,
     ) -> str:
         """
         Subscribe to events matching filters.
@@ -369,4 +354,3 @@ class NostrClient:
         """
         key = PrivateKey()
         return key.secret.hex()
-

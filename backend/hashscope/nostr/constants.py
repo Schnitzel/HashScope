@@ -19,4 +19,3 @@ TAG_KEY_SCHEMA = "schema"
 # Tag values
 TAG_TYPE_SHARE = "share"
 TAG_TYPE_TELEMETRY = "telemetry"
-

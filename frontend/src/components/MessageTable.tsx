@@ -159,4 +159,3 @@ export function MessageTable({ messages, selectedMessageId, onSelectMessage, new
     </Card>
   );
 }
-

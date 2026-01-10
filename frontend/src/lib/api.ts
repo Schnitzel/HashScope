@@ -285,4 +285,3 @@ export class HashScopeAPI {
 }
 
 export const api = new HashScopeAPI();
-

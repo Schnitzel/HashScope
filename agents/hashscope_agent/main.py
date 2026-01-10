@@ -1,17 +1,17 @@
 """Main agent entrypoint."""
 
 import asyncio
+import contextlib
 import logging
-import sys
-import signal
 import random
-from datetime import datetime
+import signal
+import sys
 from collections import deque
-from typing import Optional
+from datetime import datetime
 
 from .config import AgentSettings
-from .pool_client import StratumPoolClient
 from .nostr_client import AgentNostrClient
+from .pool_client import StratumPoolClient
 from .stats import AgentStats
 
 # Set up logging
@@ -63,7 +63,7 @@ class HashScopeAgent:
         )
 
         self.running = False
-        self._telemetry_task: Optional[asyncio.Task] = None
+        self._telemetry_task: asyncio.Task | None = None
 
     async def start(self):
         """Start the agent."""
@@ -120,10 +120,8 @@ class HashScopeAgent:
         # Stop telemetry task
         if self._telemetry_task:
             self._telemetry_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._telemetry_task
-            except asyncio.CancelledError:
-                pass
 
         # Disconnect clients
         await self.pool_client.disconnect()
@@ -175,7 +173,7 @@ class HashScopeAgent:
     async def _submit_share_repeated(
         self,
         submit_params: list,
-        msg_id: Optional[int | str] = None,
+        msg_id: int | str | None = None,
         repeat_count: int = 1,
     ):
         """
@@ -198,7 +196,7 @@ class HashScopeAgent:
     async def _submit_share(
         self,
         submit_params: list,
-        msg_id: Optional[int | str] = None,
+        msg_id: int | str | None = None,
     ):
         """
         Submit a share to the pool.
@@ -336,4 +334,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-

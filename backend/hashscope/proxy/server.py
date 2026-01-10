@@ -3,21 +3,12 @@
 import asyncio
 import json
 import logging
-from typing import Optional
 
 from ..capture.storage import CaptureStorage
 from ..capture.telemetry import TelemetryStorage
 from ..config.settings import Settings
 from ..nostr.client import NostrClient
 from ..nostr.schemas import TelemetryEvent
-from ..nostr.constants import (
-    KIND_TELEMETRY_EVENT,
-    TAG_KEY_T,
-    TAG_KEY_RUN,
-    TAG_KEY_TYPE,
-    TAG_HASHSCOPE,
-    TAG_TYPE_TELEMETRY,
-)
 from .session import ProxySession
 
 logger = logging.getLogger(__name__)
@@ -36,13 +27,13 @@ class ProxyServer:
         """
         self.settings = settings
         self.storage = storage
-        self.server: Optional[asyncio.Server] = None
+        self.server: asyncio.Server | None = None
         self._sessions: list[asyncio.Task] = []
         self._active_sessions: dict[str, ProxySession] = {}  # Track active sessions by session_id
 
         # Nostr client (Iteration 2)
-        self.nostr_client: Optional[NostrClient] = None
-        self._nostr_connect_task: Optional[asyncio.Task] = None
+        self.nostr_client: NostrClient | None = None
+        self._nostr_connect_task: asyncio.Task | None = None
 
         # Telemetry storage (Iteration 2)
         self.telemetry_storage = TelemetryStorage()
@@ -141,7 +132,7 @@ class ProxyServer:
         # Clean up completed sessions
         self._sessions = [t for t in self._sessions if not t.done()]
 
-    def get_active_session(self, session_id: str) -> Optional[ProxySession]:
+    def get_active_session(self, session_id: str) -> ProxySession | None:
         """Get an active session by ID."""
         return self._active_sessions.get(session_id)
 
@@ -201,4 +192,3 @@ class ProxyServer:
         # Disconnect Nostr client
         if self.nostr_client:
             await self.nostr_client.disconnect()
-
