@@ -1,12 +1,12 @@
 """Nostr client for agent - subscribes to ShareEvents and publishes telemetry."""
 
 import asyncio
+import contextlib
+import hashlib
 import json
 import logging
-import hashlib
 import time
-from typing import Optional, Callable
-from datetime import datetime
+from collections.abc import Callable
 
 import websockets
 from coincurve import PrivateKey
@@ -43,12 +43,12 @@ class AgentNostrClient:
         self.private_key = PrivateKey(bytes.fromhex(private_key_hex))
         self.public_key_hex = self.private_key.public_key.format(compressed=True)[1:].hex()
 
-        self.ws: Optional[websockets.WebSocketClientProtocol] = None
+        self.ws: websockets.WebSocketClientProtocol | None = None
         self.connected = False
-        self.share_event_handler: Optional[Callable] = None
+        self.share_event_handler: Callable | None = None
 
-        self._read_task: Optional[asyncio.Task] = None
-        self._last_seen_ts: Optional[int] = None
+        self._read_task: asyncio.Task | None = None
+        self._last_seen_ts: int | None = None
 
     async def connect(self) -> bool:
         """
@@ -81,10 +81,8 @@ class AgentNostrClient:
 
         if self._read_task:
             self._read_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._read_task
-            except asyncio.CancelledError:
-                pass
 
         if self.ws:
             await self.ws.close()
@@ -93,7 +91,7 @@ class AgentNostrClient:
     async def subscribe_to_share_events(
         self,
         handler: Callable[[dict], None],
-        since: Optional[int] = None,
+        since: int | None = None,
     ):
         """
         Subscribe to ShareEvents for this run_id.
@@ -270,7 +268,7 @@ class AgentNostrClient:
 
             # Check if it's a ShareEvent
             if event.get("kind") == self.kind_share:
-                logger.info(f"🔄 Processing ShareEvent...")
+                logger.info("🔄 Processing ShareEvent...")
                 content = json.loads(event.get("content", "{}"))
 
                 # Filter by run_id (since we can't use tag filters on some relays)
@@ -282,11 +280,10 @@ class AgentNostrClient:
                 logger.info(f"✅ ShareEvent for our run_id: {self.run_id}")
                 # Call handler if registered
                 if self.share_event_handler:
-                    logger.info(f"📞 Calling share event handler")
+                    logger.info("📞 Calling share event handler")
                     self.share_event_handler(content)
                 else:
                     logger.warning("⚠️  No share event handler registered")
 
         except Exception as e:
             logger.error(f"❌ Error handling event: {e}", exc_info=True)
-

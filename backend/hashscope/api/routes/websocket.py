@@ -1,10 +1,8 @@
 """WebSocket endpoint for real-time message streaming."""
 
-import json
 import logging
-from typing import Optional
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from ...capture.models import CapturedMessage
 from ..dependencies import get_storage
@@ -16,7 +14,7 @@ logger = logging.getLogger(__name__)
 @router.websocket("/ws")
 async def websocket_endpoint(
     websocket: WebSocket,
-    session_id: Optional[str] = Query(None),
+    session_id: str | None = Query(None),
 ):
     """
     WebSocket endpoint for real-time message streaming.
@@ -47,7 +45,7 @@ async def websocket_endpoint(
         # Keep connection alive
         while True:
             # Receive messages from client (if any)
-            data = await websocket.receive_text()
+            _ = await websocket.receive_text()
             # We don't process client messages for now, just keep connection alive
 
     except WebSocketDisconnect:
@@ -57,4 +55,3 @@ async def websocket_endpoint(
     finally:
         # Unsubscribe on disconnect
         storage.unsubscribe(message_callback)
-

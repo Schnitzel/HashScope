@@ -144,4 +144,3 @@ docker compose ps
 - This is normal! Not all pools use standard Stratum v1
 - Messages are still relayed correctly (transparent proxy)
 - View raw bytes in detail panel to debug
-

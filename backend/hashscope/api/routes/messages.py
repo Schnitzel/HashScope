@@ -1,14 +1,13 @@
 """Message-related API endpoints."""
 
-import asyncio
 import json
 import logging
-from typing import Optional
-from fastapi import APIRouter, Query, HTTPException
+
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from ...capture.models import CapturedMessage, MessageDirection
-from ..dependencies import get_storage, get_proxy_server
+from ..dependencies import get_proxy_server, get_storage
 
 logger = logging.getLogger(__name__)
 
@@ -17,21 +16,21 @@ router = APIRouter()
 
 class ReplayRequest(BaseModel):
     """Request body for replaying a message with optional modifications."""
-    modified_message: Optional[str] = None  # JSON string of the modified message
+    modified_message: str | None = None  # JSON string of the modified message
 
 
 class ReplayResponse(BaseModel):
     """Response from replaying a message."""
     success: bool
-    pool_response: Optional[dict] = None
-    error: Optional[str] = None
-    latency_ms: Optional[float] = None
+    pool_response: dict | None = None
+    error: str | None = None
+    latency_ms: float | None = None
 
 
 @router.get("/messages", response_model=list[CapturedMessage])
 async def get_messages(
-    session_id: Optional[str] = Query(None, description="Filter by session ID"),
-    direction: Optional[MessageDirection] = Query(None, description="Filter by direction"),
+    session_id: str | None = Query(None, description="Filter by session ID"),
+    direction: MessageDirection | None = Query(None, description="Filter by direction"),
     limit: int = Query(100, ge=1, le=1000, description="Maximum number of messages"),
     offset: int = Query(0, ge=0, description="Number of messages to skip"),
 ):
@@ -110,7 +109,7 @@ async def replay_message(message_id: str, request: ReplayRequest = None):
                 raise HTTPException(
                     status_code=400,
                     detail=f"Invalid JSON in modified_message: {str(e)}"
-                )
+                ) from e
         else:
             logger.info(f"Replaying original message {message_id} via session {message.session_id}")
             # Reconstruct the message to send
@@ -151,8 +150,8 @@ async def replay_message(message_id: str, request: ReplayRequest = None):
                 error="No response received from pool"
             )
 
-    except asyncio.TimeoutError:
-        logger.error(f"Timeout replaying message to pool")
+    except TimeoutError:
+        logger.error("Timeout replaying message to pool")
         return ReplayResponse(
             success=False,
             error="Timeout waiting for pool response"
@@ -163,4 +162,3 @@ async def replay_message(message_id: str, request: ReplayRequest = None):
             success=False,
             error=str(e)
         )
-

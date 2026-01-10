@@ -1,13 +1,12 @@
 """Agent telemetry API endpoints."""
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
-from typing import Optional
 import asyncio
-import json
 import logging
 
-from ..dependencies import get_telemetry_storage
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+
 from ...nostr.schemas import TelemetryEvent
+from ..dependencies import get_telemetry_storage
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -101,7 +100,7 @@ async def agents_websocket(websocket: WebSocket):
                     # Client disconnected during send, exit gracefully
                     break
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 # Send ping to keep connection alive
                 try:
                     await websocket.send_json({"type": "ping"})
@@ -118,4 +117,3 @@ async def agents_websocket(websocket: WebSocket):
     finally:
         # Unsubscribe
         telemetry_storage.unsubscribe(telemetry_callback)
-

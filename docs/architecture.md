@@ -102,4 +102,3 @@ sequenceDiagram
 6. UI updates the message pair
 
 **Key Principle**: Relay is always transparent and never blocked by parsing or storage.
-

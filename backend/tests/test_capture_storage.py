@@ -1,9 +1,10 @@
 """Tests for capture storage."""
 
-import pytest
 from datetime import datetime
-from hashscope.capture.storage import CaptureStorage
+
+import pytest
 from hashscope.capture.models import CapturedMessage, MessageDirection
+from hashscope.capture.storage import CaptureStorage
 
 
 @pytest.mark.asyncio
@@ -150,4 +151,3 @@ class TestCaptureStorage:
         # Callback should have been called
         assert len(received_messages) == 1
         assert received_messages[0].id == "test-1"
-

@@ -220,4 +220,3 @@ docker compose logs agent-1
 - Verify Nostr relay connectivity
 - Check browser console for errors
 - Refresh UI page
-

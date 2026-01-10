@@ -1,7 +1,7 @@
 """Nostr event schemas for HashScope."""
 
-from datetime import datetime
-from typing import Any, Optional
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -14,7 +14,7 @@ class PoolInfo(BaseModel):
 class StratumData(BaseModel):
     """Stratum message data."""
     method: str
-    id: Optional[int | str] = None
+    id: int | str | None = None
     params: list[Any] = Field(default_factory=list)
 
 
@@ -28,8 +28,8 @@ class ShareEvent(BaseModel):
     pool: PoolInfo
     stratum: StratumData
     repeat_count: int = 1  # Number of times agent should submit (for load testing)
-    context: Optional[dict[str, Any]] = None
-    raw: Optional[str] = None  # base64 encoded, optional
+    context: dict[str, Any] | None = None
+    raw: str | None = None  # base64 encoded, optional
 
 
 class Stats(BaseModel):
@@ -38,9 +38,9 @@ class Stats(BaseModel):
     submits_attempted_total: int = 0
     submits_accepted_total: int = 0
     submits_rejected_total: int = 0
-    last_submit_latency_ms: Optional[float] = None
-    submits_per_second_1min: Optional[float] = None
-    submits_per_second_10sec: Optional[float] = None
+    last_submit_latency_ms: float | None = None
+    submits_per_second_1min: float | None = None
+    submits_per_second_10sec: float | None = None
 
 
 class TelemetryEvent(BaseModel):
@@ -53,4 +53,3 @@ class TelemetryEvent(BaseModel):
     conn_state: str  # "connected" | "reconnecting" | "error"
     stats: Stats
     errors: list[str] = Field(default_factory=list)
-

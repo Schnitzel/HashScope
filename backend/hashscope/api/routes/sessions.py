@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from ..dependencies import get_storage, get_proxy_server
+from ..dependencies import get_proxy_server, get_storage
 
 router = APIRouter()
 
@@ -208,4 +208,3 @@ async def disconnect_session(session_id: str):
         "session_id": session_id,
         "message": "Session disconnected. Both pool and miner connections closed."
     }
-

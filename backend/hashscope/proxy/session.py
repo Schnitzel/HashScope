@@ -5,24 +5,22 @@ import json
 import logging
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from ..capture.models import CapturedMessage, MessageDirection
 from ..capture.storage import CaptureStorage
-from ..stratum.parser import StratumParser
+from ..config.settings import Settings
 from ..nostr.client import NostrClient
-from ..nostr.schemas import ShareEvent, PoolInfo, StratumData
 from ..nostr.constants import (
-    KIND_SHARE_EVENT,
-    TAG_KEY_T,
-    TAG_KEY_RUN,
-    TAG_KEY_TYPE,
-    TAG_KEY_SCHEMA,
     TAG_HASHSCOPE,
+    TAG_KEY_RUN,
+    TAG_KEY_SCHEMA,
+    TAG_KEY_T,
+    TAG_KEY_TYPE,
     TAG_SCHEMA,
     TAG_TYPE_SHARE,
 )
-from ..config.settings import Settings
+from ..nostr.schemas import PoolInfo, ShareEvent, StratumData
+from ..stratum.parser import StratumParser
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +35,9 @@ class ProxySession:
         pool_host: str,
         pool_port: int,
         storage: CaptureStorage,
-        session_id: Optional[str] = None,
-        nostr_client: Optional[NostrClient] = None,
-        settings: Optional[Settings] = None,
+        session_id: str | None = None,
+        nostr_client: NostrClient | None = None,
+        settings: Settings | None = None,
     ):
         """
         Initialize a proxy session.
@@ -69,9 +67,9 @@ class ProxySession:
         self.miner_peer = f"{peer_info[0]}:{peer_info[1]}" if peer_info else "unknown"
 
         # Pool connection
-        self.pool_reader: Optional[asyncio.StreamReader] = None
-        self.pool_writer: Optional[asyncio.StreamWriter] = None
-        self.pool_peer: Optional[str] = None
+        self.pool_reader: asyncio.StreamReader | None = None
+        self.pool_writer: asyncio.StreamWriter | None = None
+        self.pool_peer: str | None = None
 
         self._message_counter = 0
         self._running = False
@@ -84,7 +82,7 @@ class ProxySession:
 
         logger.info(f"Session {self.session_id} created for miner {self.miner_peer}")
 
-    async def replay_message(self, message_data: str) -> tuple[Optional[dict], float]:
+    async def replay_message(self, message_data: str) -> tuple[dict | None, float]:
         """
         Replay a message through the existing pool connection for debugging.
 
@@ -109,7 +107,7 @@ class ProxySession:
             if message_id is None:
                 raise ValueError("Message must have an 'id' field")
         except (json.JSONDecodeError, ValueError) as e:
-            raise ValueError(f"Invalid message format: {e}")
+            raise ValueError(f"Invalid message format: {e}") from e
 
         # Create a future for this replay
         future = asyncio.Future()
@@ -133,7 +131,7 @@ class ProxySession:
 
             return response_dict, latency_ms
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             # Clean up the future on timeout
             self._replay_futures.pop(message_id, None)
             raise
@@ -618,4 +616,3 @@ class ProxySession:
                 await self.pool_writer.wait_closed()
             except Exception as e:
                 logger.error(f"Error closing pool connection: {e}")
-

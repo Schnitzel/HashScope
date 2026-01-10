@@ -1,7 +1,6 @@
 """Agent statistics tracking."""
 
 import time
-from typing import Optional
 from collections import deque
 
 
@@ -14,8 +13,8 @@ class AgentStats:
         self.submits_attempted_total = 0
         self.submits_accepted_total = 0
         self.submits_rejected_total = 0
-        self.last_submit_latency_ms: Optional[float] = None
-        self._last_submit_start: Optional[float] = None
+        self.last_submit_latency_ms: float | None = None
+        self._last_submit_start: float | None = None
 
         # Track submit timestamps for rate calculation (last 60 seconds)
         self._submit_timestamps: deque = deque(maxlen=10000)  # Limit to prevent memory issues
@@ -86,4 +85,3 @@ class AgentStats:
             "submits_per_second_1min": round(self.get_submit_rate_per_second(60), 2),
             "submits_per_second_10sec": round(self.get_submit_rate_per_second(10), 2),
         }
-

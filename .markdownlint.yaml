@@ -1,0 +1,18 @@
+# Markdownlint configuration
+# Relaxed rules for documentation files
+
+# MD013 - Line length
+MD013: false  # Disable line length check for docs (long URLs, code examples, etc.)
+
+# MD024 - Multiple headings with the same content
+MD024:
+  siblings_only: true  # Only flag duplicates at the same level
+
+# MD040 - Fenced code blocks should have a language
+MD040: false  # Allow code blocks without language specification
+
+# MD041 - First line in file should be a top level heading
+MD041: false  # Allow files that don't start with h1 (like templates)
+
+# MD036 - Emphasis used instead of a heading
+MD036: false  # Allow emphasis that looks like headings

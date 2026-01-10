@@ -15,4 +15,3 @@ EXPOSE 3333 8000
 
 # Run the API server (which starts the proxy)
 CMD ["uvicorn", "hashscope.api.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--log-config", "logging_config.json"]
-

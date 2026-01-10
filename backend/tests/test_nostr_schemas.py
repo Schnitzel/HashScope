@@ -1,14 +1,6 @@
 """Tests for Nostr schemas."""
 
-import pytest
-from datetime import datetime
-from hashscope.nostr.schemas import (
-    ShareEvent,
-    TelemetryEvent,
-    PoolInfo,
-    StratumData,
-    Stats,
-)
+from hashscope.nostr.schemas import PoolInfo, ShareEvent, Stats, StratumData, TelemetryEvent
 
 
 def test_pool_info():
@@ -158,4 +150,3 @@ def test_telemetry_event_json_serialization():
     assert "test-run-123" in json_str
     assert "agent-001" in json_str
     assert "connected" in json_str
-

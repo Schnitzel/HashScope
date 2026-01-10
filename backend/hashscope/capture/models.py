@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
-from pydantic import BaseModel, Field
+from typing import Any
+
+from pydantic import BaseModel
 
 
 class MessageDirection(str, Enum):
@@ -18,29 +19,28 @@ class CapturedMessage(BaseModel):
 
     id: str
     ts_recv: datetime
-    ts_fwd: Optional[datetime] = None
+    ts_fwd: datetime | None = None
     direction: MessageDirection
     session_id: str
     peer: str
     raw: str  # base64 or hex string
-    decoded: Optional[dict[str, Any]] = None
-    parse_error: Optional[str] = None
+    decoded: dict[str, Any] | None = None
+    parse_error: str | None = None
     size_bytes: int
 
     # Request/Response pairing
-    jsonrpc_id: Optional[int | str] = None  # The JSON-RPC id field
+    jsonrpc_id: int | str | None = None  # The JSON-RPC id field
     is_request: bool = False  # Has method field
     is_response: bool = False  # Has result or error field
-    paired_message_id: Optional[str] = None  # ID of the paired request/response
+    paired_message_id: str | None = None  # ID of the paired request/response
 
     # Response data (for paired display)
-    response: Optional[dict[str, Any]] = None  # The paired response message
-    response_ts_recv: Optional[datetime] = None
-    response_raw: Optional[str] = None
-    latency_ms: Optional[float] = None  # Response latency in milliseconds
+    response: dict[str, Any] | None = None  # The paired response message
+    response_ts_recv: datetime | None = None
+    response_raw: str | None = None
+    latency_ms: float | None = None  # Response latency in milliseconds
 
     class Config:
         json_encoders = {
             datetime: lambda v: v.isoformat(),
         }
-

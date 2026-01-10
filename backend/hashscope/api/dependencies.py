@@ -51,4 +51,3 @@ def get_proxy_server() -> "ProxyServer":
     if _proxy_server is None:
         raise RuntimeError("Proxy server not initialized")
     return _proxy_server
-

@@ -3,8 +3,8 @@
 import asyncio
 import logging
 from collections import defaultdict, deque
+from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Optional, Callable, Awaitable
 
 from .models import CapturedMessage, MessageDirection
 
@@ -183,8 +183,8 @@ class CaptureStorage:
 
     async def get_messages(
         self,
-        session_id: Optional[str] = None,
-        direction: Optional[MessageDirection] = None,
+        session_id: str | None = None,
+        direction: MessageDirection | None = None,
         limit: int = 100,
         offset: int = 0,
     ) -> list[CapturedMessage]:
@@ -218,7 +218,7 @@ class CaptureStorage:
             # Apply pagination
             return messages[offset:offset + limit]
 
-    async def get_message_by_id(self, message_id: str) -> Optional[CapturedMessage]:
+    async def get_message_by_id(self, message_id: str) -> CapturedMessage | None:
         """
         Get a specific message by ID.
 
@@ -263,7 +263,7 @@ class CaptureStorage:
                 sessions.append(session_data)
             return sessions
 
-    async def get_session_stats(self, session_id: str) -> Optional[dict]:
+    async def get_session_stats(self, session_id: str) -> dict | None:
         """
         Get statistics for a specific session.
 
@@ -463,7 +463,7 @@ class CaptureStorage:
         self,
         session_id: str,
         connected: bool,
-        pool_peer: Optional[str] = None,
+        pool_peer: str | None = None,
     ) -> None:
         """
         Update pool connection status for a session.
@@ -480,4 +480,3 @@ class CaptureStorage:
                     self._session_metadata[session_id]["pool_peer"] = pool_peer
                 status_str = "connected" if connected else "failed"
                 logger.info(f"Session {session_id} pool status: {status_str}")
-

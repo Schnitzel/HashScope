@@ -4,10 +4,10 @@ from hashscope.nostr.constants import (
     KIND_SHARE_EVENT,
     KIND_TELEMETRY_EVENT,
     TAG_HASHSCOPE,
-    TAG_SCHEMA,
-    TAG_KEY_T,
     TAG_KEY_RUN,
+    TAG_KEY_T,
     TAG_KEY_TYPE,
+    TAG_SCHEMA,
     TAG_TYPE_SHARE,
     TAG_TYPE_TELEMETRY,
 )
@@ -36,4 +36,3 @@ def test_tag_type_values():
     """Test tag type values."""
     assert TAG_TYPE_SHARE == "share"
     assert TAG_TYPE_TELEMETRY == "telemetry"
-

@@ -1,0 +1,180 @@
+name: Integration Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  docker-compose-test:
+    name: Docker Compose Integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Create test environment file
+        run: |
+          cat > .env << EOF
+          # MITM Proxy settings
+          LISTEN_HOST=0.0.0.0
+          LISTEN_PORT=3333
+          POOL_HOST=pool.example.com
+          POOL_PORT=3333
+          API_HOST=0.0.0.0
+          API_PORT=8000
+
+          # Capture settings
+          CAPTURE_MAX_MESSAGES=50000
+          CAPTURE_MAX_PER_SESSION=10000
+
+          # Nostr settings (MITM)
+          RUN_ID=test-run-$(date +%s)
+          NOSTR_RELAY_URL=wss://relay.example.com
+          NOSTR_KIND_SHARE=30078
+          NOSTR_KIND_TELEMETRY=30079
+          MITM_NOSTR_SK=test_secret_key_mitm
+
+          # Agent settings
+          AGENT_POOL_HOST=pool.example.com
+          AGENT_POOL_PORT=3333
+          AGENT_WORKER_NAME=test_worker
+          AGENT_WORKER_PASSWORD=test_password
+          AGENT_NOSTR_SK=test_secret_key_agent
+          AGENT_ID=test-agent
+          TELEMETRY_INTERVAL_SEC=5
+
+          # Frontend settings
+          VITE_API_URL=http://localhost:8000
+          VITE_WS_URL=ws://localhost:8000
+          EOF
+
+      - name: Build all Docker images
+        run: docker compose build
+
+      - name: Verify backend image
+        run: docker images | grep hashscope-backend
+
+      - name: Verify frontend image
+        run: docker images | grep hashscope-frontend
+
+      - name: Verify agents image
+        run: docker images | grep hashscope-agents
+
+      - name: Test backend container starts
+        run: |
+          docker compose up -d backend
+          sleep 5
+          docker compose ps
+          docker compose logs backend
+
+      - name: Test backend health
+        run: |
+          # Wait for backend to be ready
+          for i in {1..30}; do
+            if curl -f http://localhost:8000/api/sessions 2>/dev/null; then
+              echo "Backend is healthy"
+              exit 0
+            fi
+            echo "Waiting for backend... ($i/30)"
+            sleep 2
+          done
+          echo "Backend failed to become healthy"
+          docker compose logs backend
+          exit 1
+
+      - name: Test frontend container starts
+        run: |
+          docker compose up -d frontend
+          sleep 5
+          docker compose ps
+          docker compose logs frontend
+
+      - name: Test frontend serves content
+        run: |
+          # Wait for frontend to be ready
+          for i in {1..30}; do
+            if curl -f http://localhost:3000 2>/dev/null; then
+              echo "Frontend is serving content"
+              exit 0
+            fi
+            echo "Waiting for frontend... ($i/30)"
+            sleep 2
+          done
+          echo "Frontend failed to serve content"
+          docker compose logs frontend
+          exit 1
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v
+
+  docker-compose-full-stack:
+    name: Full Stack Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Create test environment file
+        run: |
+          cat > .env << EOF
+          LISTEN_HOST=0.0.0.0
+          LISTEN_PORT=3333
+          POOL_HOST=pool.example.com
+          POOL_PORT=3333
+          API_HOST=0.0.0.0
+          API_PORT=8000
+          CAPTURE_MAX_MESSAGES=50000
+          CAPTURE_MAX_PER_SESSION=10000
+          RUN_ID=test-run-$(date +%s)
+          NOSTR_RELAY_URL=wss://relay.example.com
+          NOSTR_KIND_SHARE=30078
+          NOSTR_KIND_TELEMETRY=30079
+          MITM_NOSTR_SK=test_secret_key_mitm
+          AGENT_POOL_HOST=pool.example.com
+          AGENT_POOL_PORT=3333
+          AGENT_WORKER_NAME=test_worker
+          AGENT_WORKER_PASSWORD=test_password
+          AGENT_NOSTR_SK=test_secret_key_agent
+          AGENT_ID=test-agent
+          TELEMETRY_INTERVAL_SEC=5
+          VITE_API_URL=http://localhost:8000
+          VITE_WS_URL=ws://localhost:8000
+          EOF
+
+      - name: Build and start all services
+        run: docker compose build && docker compose up -d
+
+      - name: Wait for services to be ready
+        run: |
+          echo "Waiting for services to start..."
+          sleep 10
+          docker compose ps
+
+      - name: Check all containers are running
+        run: |
+          if [ $(docker compose ps -q | wc -l) -eq 0 ]; then
+            echo "No containers are running!"
+            docker compose logs
+            exit 1
+          fi
+          echo "Containers are running"
+
+      - name: Show logs
+        if: always()
+        run: docker compose logs
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v

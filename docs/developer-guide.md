@@ -201,4 +201,3 @@ The architecture supports future enhancements:
 3. **Authentication** - Add middleware to FastAPI
 4. **Message Modification** - Add transform step before forwarding (future iterations)
 5. **Additional Relays** - Secondary Nostr relays for redundancy
-

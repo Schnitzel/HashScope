@@ -1,5 +1,12 @@
 # HashScope
 
+[![CI](https://github.com/256foundation/HashScope/actions/workflows/ci.yml/badge.svg)](https://github.com/256foundation/HashScope/actions/workflows/ci.yml)
+[![Python Code Quality](https://github.com/256foundation/HashScope/actions/workflows/python-quality.yml/badge.svg)](https://github.com/256foundation/HashScope/actions/workflows/python-quality.yml)
+[![Integration Tests](https://github.com/256foundation/HashScope/actions/workflows/integration.yml/badge.svg)](https://github.com/256foundation/HashScope/actions/workflows/integration.yml)
+[![Security Scanning](https://github.com/256foundation/HashScope/actions/workflows/security.yml/badge.svg)](https://github.com/256foundation/HashScope/actions/workflows/security.yml)
+[![Test Coverage](https://github.com/256foundation/HashScope/actions/workflows/coverage.yml/badge.svg)](https://github.com/256foundation/HashScope/actions/workflows/coverage.yml)
+[![Documentation](https://github.com/256foundation/HashScope/actions/workflows/docs.yml/badge.svg)](https://github.com/256foundation/HashScope/actions/workflows/docs.yml)
+
 A Bitcoin mining analysis platform with transparent MITM proxy and distributed agent fleet for capturing, analyzing, and testing mining pool behavior.
 
 ## Features
@@ -21,6 +28,7 @@ A Bitcoin mining analysis platform with transparent MITM proxy and distributed a
 - Docker and Docker Compose
 - An upstream mining pool to connect to
 - (Optional) Nostr relay URL for distributed agent features
+- (Optional) Make for convenient commands
 
 ### Configuration
 
@@ -49,13 +57,38 @@ WORKER_NAME=your_worker_name
 ### Run with Docker
 
 ```bash
+# Quick start with Make (recommended)
+make quickstart
+
+# Or manually with Docker Compose
 docker compose up -d
 ```
 
 This will start:
+
 - **Backend**: Proxy server on port `3333` + API server on port `8000`
-- **Frontend**: Web UI on port `3000` (open http://localhost:3000)
+- **Frontend**: Web UI on port `3000` (open <http://localhost:3000>)
 - **Agents**: Configurable number of distributed agents (when Nostr enabled)
+
+### Common Commands
+
+```bash
+# Using Make (recommended)
+make help           # Show all available commands
+make test           # Run all tests
+make lint           # Run all linters
+make build          # Build Docker images
+make up             # Start services
+make down           # Stop services
+make logs           # View logs
+make status         # Show comprehensive status
+
+# Using Docker Compose directly
+docker compose up -d
+docker compose down
+docker compose logs -f
+docker compose ps
+```
 
 ### Point Your Miners
 
@@ -170,8 +203,9 @@ Distributed Python agents that form a scalable testing fleet:
 ## Access the Application
 
 Once running, visit:
-- **Web UI**: http://localhost:3000
-- **API Docs**: http://localhost:8000/docs (interactive API documentation)
+
+- **Web UI**: <http://localhost:3000>
+- **API Docs**: <http://localhost:8000/docs> (interactive API documentation)
 
 ## Configuration Options
 
@@ -216,22 +250,51 @@ All configuration is done via environment variables. Copy `env.example` to `.env
 
 ## Testing
 
-Run the test suite with Docker:
+HashScope has comprehensive automated testing via GitHub Actions CI/CD:
+
+[![CI Status](https://github.com/256foundation/HashScope/actions/workflows/ci.yml/badge.svg)](https://github.com/256foundation/HashScope/actions/workflows/ci.yml)
+
+### Quick Test Commands
 
 ```bash
 # Run backend tests
-docker compose run --rm backend pytest -q
+cd backend && pytest -v
 
-# Run with verbose output
+# Run agent tests
+cd agents && pytest -v
+
+# Run frontend lint
+cd frontend && npm run lint
+
+# Run all tests in Docker
 docker compose run --rm backend pytest -v
 ```
 
+### Test Coverage
+
 Tests cover:
-- Stratum protocol parsing and message models
-- Message capture and storage with ring buffers
-- Session management and broadcasting
-- Nostr event schemas and constants
-- Agent statistics tracking
+
+- ✅ Stratum protocol parsing and message models
+- ✅ Message capture and storage with ring buffers
+- ✅ Session management and broadcasting
+- ✅ Nostr event schemas and constants
+- ✅ Agent statistics tracking
+- ✅ Docker image builds and integration
+- ✅ Security scanning and dependency audits
+
+**For complete testing documentation, see [TESTING.md](TESTING.md)**
+
+### CI/CD Workflows
+
+All tests run automatically on every push and pull request:
+
+- **Unit Tests**: Backend and agent pytest suites
+- **Integration Tests**: Full Docker Compose stack testing
+- **Code Quality**: Linting, type checking, formatting
+- **Security**: Dependency scanning and CodeQL analysis
+- **Coverage**: Test coverage reporting with Codecov
+
+**View CI status: [.github/CI_STATUS.md](.github/CI_STATUS.md)**
 
 ## Troubleshooting
 
@@ -258,6 +321,7 @@ Tests cover:
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on how to contribute.
 
 For complete architecture and development details, visit the **[interactive documentation](http://localhost:3000/docs)** or read:
+
 - [ARCHITECTURE.md](ARCHITECTURE.md) - System architecture
 - [AGENTS.md](AGENTS.md) - Developer guide and conventions
 - [ITERATION2_SETUP.md](ITERATION2_SETUP.md) - Agent fleet setup
@@ -267,4 +331,3 @@ For complete architecture and development details, visit the **[interactive docu
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 Copyright © 2024 256 Foundation
-
